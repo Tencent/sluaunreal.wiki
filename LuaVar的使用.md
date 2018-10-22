@@ -29,7 +29,7 @@ bool isValid() const;
 Type type() const;
 ```
 
-# 数据转换
+## 数据转换
 
 LuaVar可以包装任何lua值，但是在c++里，我们需要一个确定的值来书写代码，这个时候我们需要根据其类型转换为对应的c++类型，LuaVar提供了对应的方法：
 
@@ -42,16 +42,84 @@ const char* asString() const;
 bool asBool() const;
 void* asLightUD() const;
 template<typename T>
-T* asUserdata(const char* t) const {
-    auto L = getState();
-    push(L);
-    UserData<T*>* ud = reinterpret_cast<UserData<T*>*>(luaL_testudata(L, -1, t));
-    lua_pop(L,1);
-    return ud?ud->ud:nullptr;
-}
+T* asUserdata(const char* t) const;
 ```
 
 需要注意的是，任何asXXX函数都假定luavar是对应的数据类型，如何试图转换的数据类型与luavar本身的类型不符，则会崩溃。
+
+特别介绍一下castTo函数，这是一个泛型函数，会根据泛型类型转换为任何具备check的数据类型
+
+```c++
+template<class R>
+inline R castTo();
+```
+
+## 访问table
+
+table是lua提供的重要数据类型，他表示一个集合或者容器，我们经常需要和table打交道，slua提供了完善的table访问接口。
+
+### 得到数据
+
+```c++
+// 按照数组访问方式，读取对应index的数据，支持table和tuple
+LuaVar getAt(size_t index) const;
+
+// 泛型版本
+template<typename R>
+R getAt(size_t index) const;
+
+// 按照hash表方式，读取对应key的数据
+template<typename R,typename T>
+R getFromTable(T key) const;
+```
+
+### 设置数据
+
+```c++
+// 按照数组访问方式，设置数据，如果pos==-1，则相当于push_back
+// 否则 相当于 t[pos] = v，t就是当前luavar
+template<typename T>
+void setAt(T v,int pos=-1);
+
+// 按照hash表方法方式，设置数据，相当于 t[k]=v
+template<typename K,typename V>
+void setToTable(K k,V v) 
+```
+
+### 返回元素个数
+
+```c++
+// 如果luavar指向table，count 函数返回table的元素个数，仅考虑数组数据部分
+// 如果luavar执行tuple，count 函数返回tuple的元素个数
+size_t count() const;
+```
+
+### 迭代
+
+为了方便在c++代码里迭代lua table，slua提供了next函数，具体参考下面的例子：
+
+```c++
+// 定义遍历需要的key和value
+slua::LuaVar key,value;
+// 如果t(对应的table)还有数据，next返回true，并返回key和value，否则返回false
+// next的遍历会同时考虑数组部分和hash表部分
+while(t.next(key,value)) {
+    slua::Log::Log("for each table %s,%s",key.toString(),value.toString());
+}
+```
+
+## 访问tuple
+
+在slua里，tuple是指函数返回的多个返回值，slua会把多个返回值包装为luavar，提供类似table访问的接口，访问多个返回值。上面提到的访问table的接口，部分支持tuple，他们是:
+
+```c++
+LuaVar getAt(size_t index) const;
+size_t count() const;
+```
+
+tuple不支持set函数，也不支持遍历。
+
+
 
 
 
