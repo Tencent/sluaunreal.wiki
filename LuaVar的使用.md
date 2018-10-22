@@ -108,7 +108,7 @@ while(t.next(key,value)) {
 }
 ```
 
-## 访问tuple
+### 访问tuple
 
 在slua里，tuple是指函数返回的多个返回值，slua会把多个返回值包装为luavar，提供类似table访问的接口，访问多个返回值。上面提到的访问table的接口，部分支持tuple，他们是:
 
@@ -119,8 +119,20 @@ size_t count() const;
 
 tuple不支持set函数，也不支持遍历。
 
+### 函数调用
 
+LuaVar也可以表示一个函数，如果它是一个函数，则可以通过call方法调用这个lua函数，通常LuaVar会作为lua的回调函数被c++侧保存下来，等待回调发生时调用。
 
+```c++
+// 调用lua方法，并传入参数，返回LuaVar
+template<class ...ARGS>
+LuaVar call(ARGS&& ...args);
 
+// 调用lua方法，并传入参数，同时返回指定类型的返回值
+template<class RET,class ...ARGS>
+RET call(ARGS&& ...args);
 
-<待续>
+// 调用lua方法，n为预先push的参数个数，返回LuaVar        
+inline LuaVar callWithNArg(int n);
+```
+
