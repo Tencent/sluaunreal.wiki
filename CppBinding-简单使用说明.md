@@ -138,6 +138,12 @@ EndDef(类，构造函数指针)
 
 create函数返回的new Foo(v) 收到lua管理，而getInstance返回的Foo*不受lua管理，lua不会回收。
 
+如果c++函数存在多个重载版本，可以使用 DefLuaMethod_WITHTYPE 宏 明确到底使用哪个版本的函数，例如：
+
+```c++
+DefLuaMethod_WITHTYPE(getFruit_1,&Foo::getFruit,Fruit (Foo::*) ())
+DefLuaMethod_WITHTYPE(getFruit_2,&Foo::getFruit,Fruit (Foo::*) (int))
+```
 
 
 目前cppbinding导出的c++类暂时不支持down cast操作，即从父类cast到子类，未来版本会增加这个支持。
