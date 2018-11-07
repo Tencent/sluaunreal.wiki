@@ -138,12 +138,69 @@ EndDef(类，构造函数指针)
 
 create函数返回的new Foo(v) 收到lua管理，而getInstance返回的Foo*不受lua管理，lua不会回收。
 
-如果c++函数存在多个重载版本，可以使用 DefLuaMethod_WITHTYPE 宏 明确到底使用哪个版本的函数，例如：
+如果c++函数存在多个重载版本，可以使用 DefLuaMethod_With_Type 宏 明确到底使用哪个版本的函数，例如：
 
 ```c++
-DefLuaMethod_WITHTYPE(getFruit_1,&Foo::getFruit,Fruit (Foo::*) ())
-DefLuaMethod_WITHTYPE(getFruit_2,&Foo::getFruit,Fruit (Foo::*) (int))
+DefLuaMethod_With_Type(getFruit_1,&Foo::getFruit,Fruit (Foo::*) ())
+DefLuaMethod_With_Type(getFruit_2,&Foo::getFruit,Fruit (Foo::*) (int))
 ```
 
+如果你希望使用lambda表达式作为函数实现，导出给lua，可是使用 DefLuaMethod_With_Lambda 宏，例如：
+
+```c++
+DefLuaMethod_With_Lambda(helloWorld,false,[]()->void {
+            slua::Log::Log("Hello World from slua");
+        })
+```
+
+### 扩展blueprint的CppBinding
+
+UObject的UFunction都会通过反射的方法自动导出给lua，但有的时候，某些UObject的方法并没有标记为UFunction，但是我们任然希望导出给lua使用，例如：
+
+```c++
+UCLASS(Abstract, editinlinenew, BlueprintType, Blueprintable, meta=( DontUseGenericSpawnObject="True", DisableNativeTick) )
+class UMG_API UUserWidget : public UWidget, public INamedSlotInterface
+{
+	GENERATED_BODY()
+
+	friend class SObjectWidget;
+public:
+	UUserWidget(const FObjectInitializer& ObjectInitializer);
+	...
+		/** @returns The root UObject widget wrapper */
+	UWidget* GetRootWidget() const;
+
+	/** @returns The slate widget corresponding to a given name */
+	TSharedPtr<SWidget> GetSlateWidgetFromName(const FName& Name) const;
+
+	/** @returns The uobject widget corresponding to a given name */
+	UWidget* GetWidgetFromName(const FName& Name) const;
+
+	//~ Begin UObject Interface
+	virtual bool IsAsset() const;
+	virtual void PreSave(const class ITargetPlatform* TargetPlatform) override;
+```
+
+可以看到UUserWidget的GetSlateWidgetFromName方法等都没有标记为UFunction，这样的函数在反射过程中是无法找到的，但是我们很可能在lua编程中需要使用它们，这个时候，我们可以增加扩展方法，用于扩展uobject的方法，例如：
+
+```c++
+// 给UObjectWidget增加名为FindWidget函数，使用GetWidgetFromName的实现
+REG_EXTENSION_METHOD(UUserWidget,"FindWidget",&UUserWidget::GetWidgetFromName);
+
+// 给UObjectWidget增加名为RemoveWidget函数，自己实现
+REG_EXTENSION_METHOD_IMP(UUserWidget,"RemoveWidget",{
+                CheckUD(UUserWidget,L,1);
+                auto widget = LuaObject::checkUD<UWidget>(L,2);
+                bool ret = UD->WidgetTree->RemoveWidget(widget);
+                return LuaObject::push(L,ret);
+            });
+
+// 给UObjectWidget增加名为SpawnActor函数，因为存在重载版本，我明确给出使用哪个重载版本的函数签名
+REG_EXTENSION_METHOD_WITHTYPE(UWorld,"SpawnActor",&UWorld::SpawnActor,AActor* (UWorld::*)( UClass*, FVector const*,FRotator const*, const FActorSpawnParameters&));
+```
+
+同时扩展方法也支持使用lambda表达式，可以使用 REG_EXTENSION_METHOD_LAMBDA 宏，具体请参考宏定义
+
+#### CppBinding的限制：
 
 目前cppbinding导出的c++类暂时不支持down cast操作，即从父类cast到子类，未来版本会增加这个支持。
