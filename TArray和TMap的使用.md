@@ -47,4 +47,4 @@ end
 ```
 
 
-
+**需要注意的是，如果TArray和TMap都是copy完整的数据给到lua，当数据copy完成后，c++侧的TArray、TMap对象和lua对象就是2份了，如果TArray保存的的是UObject指针，2个TArray可能指向相同的uobject指针，这时你需要考虑2个TArray的生命周期管理**
