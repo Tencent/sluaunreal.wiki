@@ -47,4 +47,4 @@ end
 ```
 
 
-**需要注意的是，如果TArray和TMap都是copy完整的数据给到lua，当数据copy完成后，c++侧的TArray、TMap对象和lua对象就是2份了，如果TArray保存的的是UObject指针，2个TArray可能指向相同的uobject指针，这时你需要考虑2个TArray的生命周期管理**
+**需要注意的是，如果TArray和TMap是uobject的property，则push的数据为指针传递，不copy数据，如果在lua侧修改了数据，则对应的c++侧的属性数据也会修改；如果是函数返回值则都是copy完整的数据给到lua，当数据copy完成后，c++侧的TArray、TMap对象和lua对象就是2份了，如果TArray/TMap保存的的是UObject指针，lua会管理UObject的生命周期，直到lua侧对应的userdata被回收后，UObject的元素的引用才会解除**
