@@ -201,6 +201,34 @@ REG_EXTENSION_METHOD_WITHTYPE(UWorld,"SpawnActor",&UWorld::SpawnActor,AActor* (U
 
 同时扩展方法也支持使用lambda表达式，可以使用 REG_EXTENSION_METHOD_LAMBDA 宏，具体请参考宏定义
 
+### 导出enum和enum class
+
+如果需要导出enum，或者enum class（注意enum和enum class不是一回事，请参考c++标准），你需要使用 DefEnum 和 DefEnumClass 宏， 例如：
+
+```c++
+enum TestEnum {
+	TE_OK,
+	TE_BAD,
+	TE_COUNT,
+};
+DefEnum(TestEnum, TE_OK, TE_BAD, TE_COUNT);
+
+enum class TestEnum2 {
+	OK,
+	BAD,
+	COUNT,
+};
+DefEnumClass(TestEnum2, TestEnum2::OK, TestEnum2::BAD, TestEnum2::COUNT);
+```
+
+这样便在lua中导出了 TestEnum 和 TestEnum2 enum对象，例如：
+
+```lua
+assert(TestEnum.TE_COUNT==2)
+assert(TestEnum2.COUNT==2)
+```
+
+
 #### CppBinding的限制：
 
 目前cppbinding导出的c++类暂时不支持down cast操作，即从父类cast到子类，未来版本会增加这个支持。
