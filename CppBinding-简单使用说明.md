@@ -97,11 +97,12 @@ EndDef(FooChild,&FooChild::create)
 
 
 
-使用DefLuaClass导出一个c++类，如果存在父类，可以在，后面填写，自持多继承，如果存在多个就写多个，例如：
+使用DefLuaClass导出一个c++类，如果存在父类，可以在，后面填写，支持多继承，如果存在多个就写多个，例如：
 
 ```c++
 DefLuaClass(Base)
 DefLuaClass(Foo,Base) 
+DefLuaClass(Foo,Base,Object) 
 ```
 
 使用DefLuaMethod导出类方法，同时支持支持static方法和成员方法，格式为：
