@@ -1,0 +1,143 @@
+## LuaActor
+
+sluaunreal提供了c++层的LuaActor类，通过这个类你可以在lua里扩展c++的Actor或者蓝图的Actor，这样就可以使用lua来实现Actor的逻辑。
+
+### 扩展c++ Actor
+
+选择添加c++类，选择LuaActor为父类
+
+![1](https://user-images.githubusercontent.com/6227270/53554397-94cca800-3b7a-11e9-9d3c-07951c2cf169.png)
+
+给你的Actor起一个名字后，确定，Unreal将会为你生成对应的c++代码文件，类似如下：
+
+```c++
+// Fill out your copyright notice in the Description page of Project Settings.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "LuaActor.h"
+#include "MyLuaActor.generated.h"
+
+/**
+ * 
+ */
+UCLASS()
+class DEMOCPP_API AMyLuaActor : public ALuaActor
+{
+	GENERATED_BODY()
+	
+};
+```
+
+设定Actor绑定的lua文件，为此我们需要添加构造函数，例如：
+
+```c++
+AMyLuaActor::AMyLuaActor() {
+	LuaFilePath = "MyLuaActor";
+	LuaStateName = "main";
+}
+```
+
+LuaFilePath 和 LuaStateName 都是继承自 LuaActor的属性，LuaFilePath 表示绑定的lua文件地址，LuaStateName 表示Actor运行在哪个LuaState上，slua支持多state架构，每个state都对应一个名字，如果不填或者为空，则表示第一个被创建的state，通常是主state。你自己的loader需要保证能够通过LuaFilePath 加载到对应的lua文件，否则绑定失败。
+
+这是你就可以去实现对应的lua文件了，通常如下：
+```lua
+local actor={}
+
+function actor:ReceiveBeginPlay()
+    self.bCanEverTick = true
+    self:Super()
+    print"MyActor:ReceiveBeginPlay"
+end
+
+function actor:Tick(reason)
+    self:Super()
+end
+
+function actor:ReceiveTick(dt)
+end
+
+return actor
+```
+
+注意需要返回actor表，lua通过这个表来映射c++ Actor和lua Actor之间的行为,  同时注意 
+```lua
+self.bCanEverTick = true 
+```
+这行代码的作用是告诉slua，这个lua actor需要Tick，如果没有或者设置为false，则表示这个lua actor不需要Tick函数，对应tick也不会调用到lua里，这么设计与c++一致，主要是为了优化掉不需要tick的actor调用tick函数导致的性能损失，bCanEverTick 的命名和c++的Actor属性没有关系，只是起了个和Actor一致的名字，便于理解。
+
+此时你可以使用这个Actor了，例如：
+
+```lua
+local actorClass = import("MyLuaActor")
+local p = FVector(math.random(-100,100),math.random(-100,100),0)
+local actor = world:SpawnActor(actorClass,p,nil,nil)
+```
+
+当对应被构建后，lua代码就收到对应的回调事件，例如ReceiveBeginPlay用于处理BeginPlay事件，如果你需要在lua里调用c++父类的对应函数，类似Super::BeginPlay的调用，可以直接在lua里self:Super()，不需要传递参数，slua会自动帮你把对应的参数传递给父类方法。如果一切正常你会看到
+```
+Slua:     MyActor:ReceiveBeginPlay
+```
+的输出信息，self就是对应的c++类的lua封装，你可以使用self来调用c++的函数，访问属性等，同时self也是lua table，任何lua的数据也可以保存在self上，但要注意避免与c++对应的属性重名，否则会产生冲突，例如：
+
+```lua
+local actor={}
+-- override event from blueprint
+function actor:ReceiveBeginPlay()
+    self.bCanEverTick = true
+    -- set bCanBeDamaged property in parent
+    self.bCanBeDamaged = false
+    print("actor:ReceiveBeginPlay")
+
+    local world = self:GetWorld()
+    local bpClass = slua.loadClass("/Game/TestActor.TestActor")
+
+    self.balls={}
+    self.basepos={}
+    self.rot={}
+
+    for n=1,10 do
+        local p = FVector(math.random(-100,100),math.random(-100,100),0)
+        local actor = world:SpawnActor(bpClass,p,nil,nil)
+        self.balls[n]=actor
+        self.basepos[n]=p
+        self.rot[n]=math.random(-100,100)
+        actor.Name = 'ActorCreateFromLua_'..tostring(n)
+    end
+
+    local actorClass = import("MyLuaActor")
+    local p = FVector(math.random(-100,100),math.random(-100,100),0)
+    local actor = world:SpawnActor(actorClass,p,nil,nil)
+
+    self:Super()
+end
+
+-- override event from blueprint
+function actor:ReceiveEndPlay(reason)
+    print("actor:ReceiveEndPlay")
+    self:Super()
+end
+
+local HitResult = import('HitResult');
+local tt=0
+function actor:Tick(dt)
+    print("map2actor:Tick")
+    tt=tt+dt
+    for i,actor in pairs(self.balls) do
+        local p = self.basepos[i]
+        local h = HitResult()
+        local rot = self.rot[i]
+        local v = FVector(math.sin(tt)*rot,0,0)
+        local offset = FVector(0,math.cos(tt)*rot,0)
+        local ok,h=actor:K2_SetActorLocation(p+v+offset,true,h,true)
+    end
+    self:Super()
+end
+
+return actor
+```
+
+### 扩展蓝图Actor
+
+<待续>
