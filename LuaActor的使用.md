@@ -140,4 +140,27 @@ return actor
 
 ### 扩展蓝图Actor
 
-<待续>
+菜单选择新建蓝图类，选择LuaActor作为父类
+
+![2](https://user-images.githubusercontent.com/6227270/53556812-977dcc00-3b7f-11e9-841f-0f55832c0a21.png)
+
+给你的蓝图命名后，打开蓝图编辑器编辑该蓝图类，设置绑定的lua文件
+
+![3](https://user-images.githubusercontent.com/6227270/53556947-e62b6600-3b7f-11e9-916b-781e7370e3b7.png)
+
+含义与上面一致
+
+你可以使用蓝图编写你的逻辑，对应事件消息也会传递到lua，也可以在蓝图里调用lua函数，使用Call Lua Member节点，例如
+
+![4](https://user-images.githubusercontent.com/6227270/53557195-5e922700-3b80-11e9-8468-18e84654cc2e.png)
+
+这样就可以在蓝图里调用对应lua的成员函数， 你同样可以使用self:Super()来调用蓝图父类的蓝图逻辑，使用self来访问蓝图的方法和属性。
+
+
+### 修改现有蓝图继承自LuaActor
+
+如果你已经存在大量设计好的蓝图，你只希望部分代码用lua实现，不希望重新用lua实现所有蓝图逻辑，你可以把现有蓝图的的继承父类修改为LuaActor，就可以完成这个目标。
+
+### 其他常用Actor
+
+slua 已经预先将常用的Actor，Charactor，Pawn，UserWidget，Controller, PlayerController, GameModeBase, HUD 都做了类似支持，方便使用，同时你也可以自行扩展更多Actor具备如此能力。
