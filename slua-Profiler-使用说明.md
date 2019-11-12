@@ -1,4 +1,4 @@
-# slua_unreal Profiler 使用说明
+# slua Profiler 使用说明
 slua_unreal 中提供了一个性能分析工具 slua profiler, 包括真机的性能分析。通过一个简单的说明来告诉大家如何使用slua profiler。
 ## 工程参数配置
 在大家完成sluaunreal的配置可以正常使用后，如果需要开启 profiler，首先需要修改目标工程的xxx.Build.cs文件（参考democpp.Build.cs，如下），和sluaunreal的工程配置文件相比，需要在依赖库和搜索路径中加入slua_profile 模块
