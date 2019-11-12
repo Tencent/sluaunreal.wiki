@@ -53,7 +53,7 @@ end
 * 然后选择"Additional Non-Asset Directories To Copy"->选择自己的Lua代码所在的文件夹并加入。
 ![Dir_copy_insert](https://user-images.githubusercontent.com/22981317/68653184-1e37d500-0566-11ea-994c-65b8a854ebda.png)
 
-等待打包完成后，打开自己的app，再打开slua Profiler便可以收集到性能信息了。
+* 等待打包完成后，打开自己的app，再打开slua Profiler便可以收集到性能信息了。
 ![remote_profiler](https://user-images.githubusercontent.com/22981317/68653231-3d366700-0566-11ea-92c6-a924cbd346a0.png)
 
 ## Profiler 功能介绍
