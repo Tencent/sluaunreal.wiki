@@ -39,7 +39,7 @@ AMyLuaActor::AMyLuaActor() {
 }
 ```
 
-LuaFilePath 和 LuaStateName 都是继承自 LuaActor的属性，LuaFilePath 表示绑定的lua文件地址，LuaStateName 表示Actor运行在哪个LuaState上，slua支持多state架构，每个state都对应一个名字，如果不填或者为空，则表示第一个被创建的state，通常是主state。你自己的loader需要保证能够通过LuaFilePath 加载到对应的lua文件，否则绑定失败。
+LuaFilePath 和 LuaStateName 都是继承自 LuaActor的属性，LuaFilePath 表示绑定的lua文件地址，LuaStateName 表示Actor运行在哪个LuaState上，slua支持多state架构，每个state都对应一个名字，如果不填或者为空，则优先选择GameInstance相关的state，其次是第一个被创建的state，通常是主state。你自己的loader需要保证能够通过LuaFilePath 加载到对应的lua文件，否则绑定失败。
 
 这是你就可以去实现对应的lua文件了，通常如下：
 ```lua
@@ -47,12 +47,12 @@ local actor={}
 
 function actor:ReceiveBeginPlay()
     self.bCanEverTick = true
-    self:Super()
+    self.Super:ReceiveBeginPlay()
     print"MyActor:ReceiveBeginPlay"
 end
 
 function actor:Tick(reason)
-    self:Super()
+    self.Super:Tick(reason)
 end
 
 function actor:ReceiveTick(dt)
@@ -75,7 +75,7 @@ local p = FVector(math.random(-100,100),math.random(-100,100),0)
 local actor = world:SpawnActor(actorClass,p,nil,nil)
 ```
 
-当对应被构建后，lua代码就收到对应的回调事件，例如ReceiveBeginPlay用于处理BeginPlay事件，如果你需要在lua里调用c++父类的对应函数，类似Super::BeginPlay的调用，可以直接在lua里self:Super()，不需要传递参数，slua会自动帮你把对应的参数传递给父类方法。如果一切正常你会看到
+当对应被构建后，lua代码就收到对应的回调事件，例如ReceiveBeginPlay用于处理BeginPlay事件，如果你需要在lua里调用c++父类的对应函数，类似Super::BeginPlay的调用，可以直接在lua里访问self.Super，并调用对应父类方法，例如self.Super:ReceiveBeginPlay()。
 ```
 Slua:     MyActor:ReceiveBeginPlay
 ```
@@ -110,7 +110,7 @@ function actor:ReceiveBeginPlay()
     local p = FVector(math.random(-100,100),math.random(-100,100),0)
     local actor = world:SpawnActor(actorClass,p,nil,nil)
 
-    self:Super()
+    self.Super:ReceiveBeginPlay()
 end
 
 -- override event from blueprint
@@ -132,7 +132,7 @@ function actor:Tick(dt)
         local offset = FVector(0,math.cos(tt)*rot,0)
         local ok,h=actor:K2_SetActorLocation(p+v+offset,true,h,true)
     end
-    self:Super()
+    self.Super:Tick(dt)
 end
 
 return actor
@@ -154,7 +154,7 @@ return actor
 
 ![4](https://user-images.githubusercontent.com/6227270/53557195-5e922700-3b80-11e9-8468-18e84654cc2e.png)
 
-这样就可以在蓝图里调用对应lua的成员函数， 你同样可以使用self:Super()来调用蓝图父类的蓝图逻辑，使用self来访问蓝图的方法和属性。
+这样就可以在蓝图里调用对应lua的成员函数， 你同样可以使用self.Super来调用蓝图父类的蓝图逻辑，使用self来访问蓝图的方法和属性。
 
 
 ### 修改现有蓝图继承自LuaActor
