@@ -27,9 +27,9 @@ start(host, port)
 
 ```Lua
 -- 判断是否有成功引入slua_profiler模块
-if slua_profiler then
+if slua_profile then
 	-- 根据实际的情况填入对应的 host 和 port
-	slua_profiler.start("127.0.0.1", 8081)
+	slua_profile.start("127.0.0.1", 8081)
 end
 ```
 ## 使用Profiler查看具体性能
