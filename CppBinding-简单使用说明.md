@@ -156,7 +156,7 @@ DefLuaMethod_With_Lambda(helloWorld,false,[]()->void {
 
 ### 扩展blueprint的CppBinding
 
-UObject的UFunction都会通过反射的方法自动导出给lua，但有的时候，某些UObject的方法并没有标记为UFunction，但是我们任然希望导出给lua使用，例如：
+UObject的UFunction都会通过反射的方法自动导出给lua，但有的时候，某些UObject的方法并没有标记为UFunction，但是我们仍然希望导出给lua使用，例如：
 
 ```c++
 UCLASS(Abstract, editinlinenew, BlueprintType, Blueprintable, meta=( DontUseGenericSpawnObject="True", DisableNativeTick) )
