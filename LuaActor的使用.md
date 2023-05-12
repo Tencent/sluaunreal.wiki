@@ -35,11 +35,10 @@ class DEMOCPP_API AMyLuaActor : public ALuaActor
 ```c++
 AMyLuaActor::AMyLuaActor() {
 	LuaFilePath = "MyLuaActor";
-	LuaStateName = "main";
 }
 ```
 
-LuaFilePath 和 LuaStateName 都是继承自 LuaActor的属性，LuaFilePath 表示绑定的lua文件地址，LuaStateName 表示Actor运行在哪个LuaState上，slua支持多state架构，每个state都对应一个名字，如果不填或者为空，则优先选择GameInstance相关的state，其次是第一个被创建的state，通常是主state。你自己的loader需要保证能够通过LuaFilePath 加载到对应的lua文件，否则绑定失败。
+LuaFilePath 继承自 LuaActor的属性，LuaFilePath 表示绑定的lua文件地址，slua支持多state架构，每个state都对应一个名字，可以不填或者为空。你自己的loader需要保证能够通过LuaFilePath 加载到对应的lua文件，否则绑定失败。
 
 这是你就可以去实现对应的lua文件了，通常如下：
 ```lua
@@ -48,7 +47,7 @@ local actor={}
 function actor:ReceiveBeginPlay()
     self.bCanEverTick = true
     self.Super:ReceiveBeginPlay()
-    print"MyActor:ReceiveBeginPlay"
+    print("MyActor:ReceiveBeginPlay")
 end
 
 function actor:Tick(reason)
@@ -58,7 +57,7 @@ end
 function actor:ReceiveTick(dt)
 end
 
-return actor
+return Class(nil, nil, actor)
 ```
 
 注意需要返回actor表，lua通过这个表来映射c++ Actor和lua Actor之间的行为,  同时注意 
@@ -135,7 +134,7 @@ function actor:Tick(dt)
     self.Super:Tick(dt)
 end
 
-return actor
+return Class(nil, nil, actor)
 ```
 
 ### 扩展蓝图Actor
@@ -156,10 +155,17 @@ return actor
 
 这样就可以在蓝图里调用对应lua的成员函数， 你同样可以使用self.Super来调用蓝图父类的蓝图逻辑，使用self来访问蓝图的方法和属性。
 
+### 扩展现有UClass类
 
-### 修改现有蓝图继承自LuaActor
+如果你已经存在一个已有的C++ UClass，你只希望部分代码用lua实现，保留部分C++ UFunction逻辑，你可以给添加一个继承类ILuaOverriderInterface，并完成它的GetLuaFilePath函数。如LuaActor。
 
-如果你已经存在大量设计好的蓝图，你只希望部分代码用lua实现，不希望重新用lua实现所有蓝图逻辑，你可以把现有蓝图的的继承父类修改为LuaActor，就可以完成这个目标。
+### 修改现有蓝图继承自LuaOverrideInterface
+
+如果你已经存在大量设计好的蓝图，你只希望部分代码用lua实现，不希望重新用lua实现所有蓝图逻辑，你可以把现有蓝图的的继承添加一个LuaOverrideInterface接口类，并完成它的GetLuaFilePath函数，就可以完成这个目标。
+
+![image](https://github.com/Tencent/sluaunreal/assets/5793922/7a8435a5-3a5c-45fd-b985-b00f0364c37b)
+![image](https://github.com/Tencent/sluaunreal/assets/5793922/a94b089f-6f87-4910-8ca1-717ed2bc956b)
+
 
 ### 其他常用Actor
 
